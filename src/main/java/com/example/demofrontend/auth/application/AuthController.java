@@ -1,9 +1,8 @@
 package com.example.demofrontend.auth.application;
 
 import com.example.demofrontend.auth.dto.LoginRequest;
-import com.example.demofrontend.auth.dto.LoginResponse;
-import com.example.demofrontend.auth.dto.RegistroUsuarioRequest;
-import com.example.demofrontend.usuario.dto.UsuarioResponse;
+import com.example.demofrontend.auth.dto.RegisterRequest;
+import com.example.demofrontend.user.dto.UserResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,12 +23,12 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public UsuarioResponse registrar(@Valid @RequestBody RegistroUsuarioRequest request) {
-        return authService.registrar(request);
+    public UserResponse register(@Valid @RequestBody RegisterRequest request) {
+        return authService.register(request);
     }
 
     @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+    public UserResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
     }
 }

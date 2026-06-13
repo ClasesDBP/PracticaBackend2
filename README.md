@@ -1,81 +1,276 @@
-# Piatto API
+# BookNest Backend
 
-API REST hecha con Spring Boot para gestionar autenticación, usuarios, platos y pedidos de una cafetería universitaria.
+Backend REST de `BookNest`, una biblioteca digital hecha con Spring Boot.
+
+## Base URL
+
+```text
+http://localhost:8080
+```
+
+## Ejecutar
+
+El backend ahora usa PostgreSQL como base persistente.
+
+### Opcion 1: local
+
+Necesitas una base PostgreSQL creada, por ejemplo `booknest`.
+
+Variables recomendadas:
+
+```bash
+export DATABASE_URL=jdbc:postgresql://localhost:5432/booknest
+export DATABASE_USERNAME=postgres
+export DATABASE_PASSWORD=postgres
+```
+
+Luego ejecuta:
+
+```bash
+./mvnw spring-boot:run
+```
+
+### Opcion 2: Railway
+
+En Railway debes crear un servicio PostgreSQL y definir estas variables en tu backend:
+
+```text
+DATABASE_URL
+DATABASE_USERNAME
+DATABASE_PASSWORD
+```
+
+Con eso Spring Boot se conecta a una base persistente y los datos ya no se pierden al reiniciar.
+
+## Stack
+
+- Java 17
+- Spring Boot 3
+- Maven
+- Spring Web
+- Spring Data JPA
+- PostgreSQL
+
+## Datos iniciales
+
+Se cargan automaticamente:
+
+- 2 usuarios
+- 20 libros
+- favoritos de ejemplo
+- historial de lectura de ejemplo
+
+Usuario de prueba:
+
+```json
+{
+  "email": "danna@test.com",
+  "password": "123456"
+}
+```
+
+## CORS
+
+- `http://localhost:5173`
+- `http://127.0.0.1:5173`
 
 ## Endpoints
 
-### `POST /api/auth/register`
-Registra un usuario nuevo.
+### 1. Registrar usuario
+
+`POST /api/auth/register`
+
+Body:
 
 ```json
 {
-  "username": "juan123",
-  "nombreCompleto": "Juan Perez",
-  "correoElectronico": "juan@utec.edu.pe",
+  "name": "Danna",
+  "email": "danna@test.com",
   "password": "123456"
 }
 ```
 
-### `POST /api/auth/login`
-Inicia sesión.
+### 2. Login
+
+`POST /api/auth/login`
+
+Body:
 
 ```json
 {
-  "username": "juan123",
+  "email": "danna@test.com",
   "password": "123456"
 }
 ```
 
-### `PUT /api/usuarios/{usuarioId}/perfil`
-Actualiza el correo y la contraseña del usuario.
+### 3. Listar libros
+
+`GET /api/books/list`
+
+Devuelve la lista de libros cargados al iniciar.
+
+### 4. Obtener favoritos de un usuario
+
+`GET /api/user/favorites/{userId}`
+
+Ejemplo:
+
+```text
+GET /api/user/favorites/1
+```
+
+### 5. Agregar favorito
+
+`POST /api/user/favorites`
+
+Body:
 
 ```json
 {
-  "correoElectronico": "nuevo@utec.edu.pe",
-  "password": "nueva123"
+  "userId": 1,
+  "bookId": 3
 }
 ```
 
-### `GET /api/platos`
-Lista todos los platos.
+### 6. Eliminar favorito
 
-No requiere body.
+`DELETE /api/user/favorites`
 
-### `GET /api/platos/menu`
-Muestra el menú del día.
-
-No requiere body.
-
-### `GET /api/platos/{platoId}`
-Obtiene el detalle de un plato.
-
-No requiere body.
-
-### `POST /api/pedidos`
-Crea un pedido.
+Body:
 
 ```json
 {
-  "usuarioId": 1,
-  "items": [
-    {
-      "platoId": 1,
-      "cantidad": 2
-    },
-    {
-      "platoId": 2,
-      "cantidad": 1
-    }
-  ]
+  "userId": 1,
+  "bookId": 3
 }
 ```
 
-### `GET /api/pedidos/usuario/{usuarioId}`
-Lista los pedidos de un usuario.
+### 7. Obtener historial de lectura
 
-No requiere body.
+`GET /api/user/history/{userId}`
 
-### `DELETE /api/pedidos/{pedidoId}`
-Cancela un pedido.
+Ejemplo:
 
-No requiere body.
+```text
+GET /api/user/history/1
+```
+
+### 8. Agregar o actualizar historial
+
+`POST /api/user/history`
+
+Body:
+
+```json
+{
+  "userId": 1,
+  "bookId": 4,
+  "status": "LEYENDO"
+}
+```
+
+Valores validos para `status`:
+
+- `LEYENDO`
+- `TERMINADO`
+
+### 9. Eliminar historial
+
+`DELETE /api/user/history`
+
+Body:
+
+```json
+{
+  "userId": 1,
+  "bookId": 4
+}
+```
+
+## Ejemplos curl
+
+### Registrar
+
+```bash
+curl -X POST http://localhost:8080/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name":"Maria",
+    "email":"maria@test.com",
+    "password":"123456"
+  }'
+```
+
+### Login
+
+```bash
+curl -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email":"danna@test.com",
+    "password":"123456"
+  }'
+```
+
+### Libros
+
+```bash
+curl http://localhost:8080/api/books/list
+```
+
+### Agregar favorito
+
+```bash
+curl -X POST http://localhost:8080/api/user/favorites \
+  -H "Content-Type: application/json" \
+  -d '{
+    "userId":1,
+    "bookId":3
+  }'
+```
+
+### Eliminar favorito
+
+```bash
+curl -X DELETE http://localhost:8080/api/user/favorites \
+  -H "Content-Type: application/json" \
+  -d '{
+    "userId":1,
+    "bookId":3
+  }'
+```
+
+### Agregar o actualizar historial
+
+```bash
+curl -X POST http://localhost:8080/api/user/history \
+  -H "Content-Type: application/json" \
+  -d '{
+    "userId":1,
+    "bookId":4,
+    "status":"LEYENDO"
+  }'
+```
+
+### Eliminar historial
+
+```bash
+curl -X DELETE http://localhost:8080/api/user/history \
+  -H "Content-Type: application/json" \
+  -d '{
+    "userId":1,
+    "bookId":4
+  }'
+```
+
+## Base de datos
+
+Configuracion usada por Spring:
+
+```properties
+spring.datasource.url=${DATABASE_URL:jdbc:postgresql://localhost:5432/booknest}
+spring.datasource.username=${DATABASE_USERNAME:postgres}
+spring.datasource.password=${DATABASE_PASSWORD:postgres}
+```
+
+`ddl-auto=update` mantiene las tablas y permite persistencia entre reinicios.

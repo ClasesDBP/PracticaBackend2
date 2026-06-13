@@ -1,65 +1,45 @@
 package com.example.demofrontend.auth.application;
 
 import com.example.demofrontend.auth.dto.LoginRequest;
-import com.example.demofrontend.auth.dto.LoginResponse;
-import com.example.demofrontend.auth.dto.RegistroUsuarioRequest;
-import com.example.demofrontend.usuario.domain.Usuario;
-import com.example.demofrontend.usuario.dto.UsuarioResponse;
-import com.example.demofrontend.usuario.repository.UsuarioRepository;
+import com.example.demofrontend.auth.dto.RegisterRequest;
+import com.example.demofrontend.user.domain.User;
+import com.example.demofrontend.user.dto.UserResponse;
+import com.example.demofrontend.user.repository.UserRepository;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
 
-    private final UsuarioRepository usuarioRepository;
+    private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public AuthService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
-        this.usuarioRepository = usuarioRepository;
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+        this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
-    @Transactional
-    public UsuarioResponse registrar(RegistroUsuarioRequest request) {
-        usuarioRepository.findByUsername(request.username()).ifPresent(usuario -> {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "El nombre de usuario ya existe");
-        });
-        usuarioRepository.findByCorreoElectronico(request.correoElectronico()).ifPresent(usuario -> {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "El correo electronico ya existe");
-        });
-
-        Usuario usuario = new Usuario(
-                null,
-                request.username(),
-                request.nombreCompleto(),
-                request.correoElectronico(),
-                passwordEncoder.encode(request.password())
-        );
-        return toResponse(usuarioRepository.save(usuario));
-    }
-
-    @Transactional(readOnly = true)
-    public LoginResponse login(LoginRequest request) {
-        Usuario usuario = usuarioRepository.findByUsername(request.username())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales invalidas"));
-
-        if (!passwordEncoder.matches(request.password(), usuario.getPasswordHash())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales invalidas");
+    public UserResponse register(RegisterRequest request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un usuario con ese email");
         }
 
-        return new LoginResponse("Inicio de sesion exitoso", toResponse(usuario));
+        User user = new User(
+            request.getName(),
+            request.getEmail(),
+            passwordEncoder.encode(request.getPassword())
+        );
+        User savedUser = userRepository.save(user);
+        return new UserResponse(savedUser.getId(), savedUser.getName(), savedUser.getEmail());
     }
 
-    private UsuarioResponse toResponse(Usuario usuario) {
-        return new UsuarioResponse(
-                usuario.getId(),
-                usuario.getUsername(),
-                usuario.getNombreCompleto(),
-                usuario.getCorreoElectronico()
-        );
+    public UserResponse login(LoginRequest request) {
+        User user = userRepository.findByEmail(request.getEmail())
+            .filter(found -> passwordEncoder.matches(request.getPassword(), found.getPassword()))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales invalidas"));
+
+        return new UserResponse(user.getId(), user.getName(), user.getEmail());
     }
 }
